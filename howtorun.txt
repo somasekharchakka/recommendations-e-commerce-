@@ -1,0 +1,5 @@
+open docker desktop
+docker build -t retail-app:latest .
+minikube start --driver=docker
+kubectl apply -f k8s/
+minikube service retail-app

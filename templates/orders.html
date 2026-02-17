@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}My Orders - Fresh Mart{% endblock %}
+
+{% block content %}
+<div class="orders-page-wrapper">
+    <div class="container container-medium">
+        <h1 class="page-title">Your Orders</h1>
+        
+        {% if orders %}
+        <div class="orders-list">
+            {% for order in orders %}
+            <div class="order-card">
+                <div class="order-card-header">
+                    <div class="header-details">
+                        <div class="header-col">
+                            <span class="label">ORDER PLACED</span>
+                            <span class="val">{{ order.created_at.strftime('%d %B %Y') if order.created_at else 'N/A' }}</span>
+                        </div>
+                        <div class="header-col">
+                            <span class="label">TOTAL</span>
+                            <span class="val">₹{{ "%.2f"|format(order.total) }}</span>
+                        </div>
+                        <div class="header-col">
+                            <span class="label">SHIP TO</span>
+                            <span class="val">{{ session.first_name }}</span>
+                        </div>
+                    </div>
+                    <div class="header-id">
+                        <span class="label">ORDER # {{ order._id }}</span>
+                    </div>
+                </div>
+                
+                <div class="order-card-body">
+                    <div class="order-status-banner">
+                        <span class="status-tag {{ order.status|lower }}">{{ order.status }}</span>
+                    </div>
+                    
+                    <div class="order-items">
+                        {% for item in order.order_items %}
+                        <div class="order-item-row">
+                            <div class="order-item-left">
+                                <img src="{{ item.image }}" 
+                                     class="order-item-img" 
+                                     onerror="handleImageError(this)">
+                                <div class="item-info">
+                                    <span class="item-name">{{ item.name }}</span>
+                                    <span class="item-qty">Qty: {{ item.quantity }}</span>
+                                </div>
+                            </div>
+                            <div class="item-price">
+                                <span>₹{{ "%.2f"|format(item.total) }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-orders">
+            <h2>You haven't placed any orders yet.</h2>
+            <p>Check out our <a href="/">latest products</a> and start shopping!</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+    .orders-page-wrapper { background: #f0f2f2; min-height: 100vh; padding: 20px 0; }
+    .container-medium { max-width: 1000px; margin: 0 auto; padding: 0 15px; }
+    .page-title { font-size: 1.8rem; margin-bottom: 20px; font-weight: 500; }
+    
+    .order-card { background: white; border: 1px solid #d5d9d9; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+    .order-card-header { background: #f0f2f2; padding: 15px 20px; display: flex; justify-content: space-between; border-bottom: 1px solid #d5d9d9; font-size: 0.8rem; }
+    .header-details { display: flex; gap: 40px; }
+    .header-col { display: flex; flex-direction: column; gap: 2px; }
+    .header-col .label { color: #565959; }
+    .header-col .val { color: #111; font-weight: 500; }
+    .header-id { text-align: right; }
+    .header-id .label { color: #565959; }
+    
+    .order-card-body { padding: 20px; }
+    .order-status-banner { margin-bottom: 15px; }
+    .status-tag { padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; }
+    .status-tag.delivered { background: #e7f4e4; color: #007600; }
+    .status-tag.processing { background: #fff8e1; color: #b12704; }
+    .status-tag.shipped { background: #e3f2fd; color: #007185; }
+    
+    .order-items { margin-top: 15px; }
+    .order-item-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #f0f2f2; }
+    .order-item-row:last-child { border-bottom: none; }
+    .order-item-left { display: flex; gap: 15px; align-items: center; }
+    .order-item-img { width: 60px; height: 60px; object-fit: contain; border-radius: 4px; border: 1px solid #eee; }
+    .item-info { display: flex; flex-direction: column; gap: 4px; }
+    .item-name { font-weight: 600; color: #007185; cursor: pointer; }
+    .item-name:hover { text-decoration: underline; color: #c7511f; }
+    .item-qty { font-size: 0.85rem; color: #565959; }
+    .item-price { font-weight: 700; font-size: 1.1rem; }
+    
+    .empty-orders { background: white; padding: 40px; border-radius: 8px; text-align: center; border: 1px solid #d5d9d9; }
+    .empty-orders a { color: #007185; text-decoration: none; font-weight: 600; }
+    .empty-orders a:hover { text-decoration: underline; }
+</style>
+{% endblock %}

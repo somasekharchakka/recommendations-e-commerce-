@@ -1,0 +1,24 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: market-basket-analysis
+spec:
+  schedule: "0 2 * * *"
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: market-basket-analysis
+              image: retail-app:latest
+              imagePullPolicy: IfNotPresent
+              command:
+                - python
+                - services/market_basket.py
+              envFrom:
+                - configMapRef:
+                    name: retail-env

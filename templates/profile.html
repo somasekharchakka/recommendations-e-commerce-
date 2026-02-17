@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile - Fresh Mart{% endblock %}
+
+{% block content %}
+<div class="container small">
+    <div class="profile-card animated fadeIn">
+        <div class="profile-header">
+            <div class="profile-avatar">
+                <i class="fas fa-user-circle"></i>
+            </div>
+            <div class="profile-title">
+                <h1>{{ user.first_name }} {{ user.last_name }}</h1>
+                <p class="member-since">Member since {{ user.created_at.strftime('%B %Y') if user.created_at else 'Jan 2026' }}</p>
+            </div>
+        </div>
+
+        <div class="profile-body">
+            <div class="info-section">
+                <h3>Account Information</h3>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <label>Email Address</label>
+                        <span>{{ user.email }}</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Age</label>
+                        <span>{{ user.age }} years</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Gender</label>
+                        <span>{{ user.gender or 'Not specified' }}</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Date of Birth</label>
+                        <span>{{ user.dob or 'Not specified' }}</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Phone Number</label>
+                        <span>{{ user.phone or 'Not specified' }}</span>
+                    </div>
+                    <div class="info-item">
+                        <label>City</label>
+                        <span>{{ user.city }}</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Role</label>
+                        <span class="role-badge">{{ user.role|capitalize }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="action-section">
+                <button class="btn-primary">Edit Profile</button>
+                <a href="/logout" class="btn-text logout-btn">Log Out</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .profile-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+        overflow: hidden;
+        margin-top: 40px;
+    }
+
+    .profile-header {
+        background: #232f3e;
+        color: white;
+        padding: 40px;
+        display: flex;
+        align-items: center;
+        gap: 25px;
+    }
+
+    .profile-avatar i {
+        font-size: 5rem;
+        color: var(--amazon-orange);
+    }
+
+    .profile-title h1 {
+        font-size: 2rem;
+        margin: 0;
+    }
+
+    .member-since {
+        font-size: 0.9rem;
+        color: #94a3b8;
+        margin-top: 5px;
+    }
+
+    .profile-body {
+        padding: 40px;
+    }
+
+    .info-section h3 {
+        font-size: 1.2rem;
+        margin-bottom: 20px;
+        color: #1a202c;
+        border-bottom: 2px solid #f1f5f9;
+        padding-bottom: 10px;
+    }
+
+    .info-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 30px;
+    }
+
+    .info-item label {
+        display: block;
+        font-size: 0.8rem;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 5px;
+    }
+
+    .info-item span {
+        font-size: 1.1rem;
+        font-weight: 500;
+        color: #1e293b;
+    }
+
+    .role-badge {
+        display: inline-block;
+        background: #e0f2fe;
+        color: #0369a1;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.85rem !important;
+        font-weight: 600 !important;
+    }
+
+    .action-section {
+        margin-top: 40px;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+
+    .logout-btn {
+        color: #dc2626;
+    }
+
+    @media (max-width: 600px) {
+        .info-grid { grid-template-columns: 1fr; }
+        .profile-header { flex-direction: column; text-align: center; }
+    }
+</style>
+{% endblock %}

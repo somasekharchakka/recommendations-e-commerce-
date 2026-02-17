@@ -1,0 +1,60 @@
+services:
+  # Main Flask Application
+  retail-app:
+    build: .
+    container_name: retail-app
+    ports:
+      - "5000:5000"
+    env_file: .env
+    networks:
+      - retail-network
+
+  # Service 1: Cart Abandonment
+  service-cart-abandonment: 
+    build: .
+    container_name: service-cart-abandonment
+    command: python services/cart_abandonment.py
+    env_file: .env
+    networks:
+      - retail-network
+
+  # Service 2: Context Recommendation
+  service-context-recommendation:
+    build: .
+    container_name: service-context-recommendation
+    command: python services/context_recommendation.py
+    env_file: .env
+
+    networks:
+      - retail-network
+
+  # Service 3: Customer Similarity
+  service-customer-similarity:
+    build: .
+    container_name: service-customer-similarity
+    command: python services/customer_similarity.py
+    env_file: .env
+    networks:
+      - retail-network
+
+  # Service 4: Market Basket Analysis
+  service-market-basket:
+    build: .
+    container_name: service-market-basket
+    command: python services/market_basket.py
+    env_file: .env
+    networks:
+      - retail-network
+
+  # Service 5: Sequential Mining
+  service-sequential-mining:
+    build: .
+    container_name: service-sequential-mining
+    command: python services/sequential_mining.py
+    env_file: .env
+    networks:
+      - retail-network
+
+networks:
+  retail-network:
+    driver: bridge

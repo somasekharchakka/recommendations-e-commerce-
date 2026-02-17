@@ -1,0 +1,13 @@
+.git
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.db
+.env
+flask_session
+venv
+.vscode
+.idea
+Dockerfile
+docker-compose.yml

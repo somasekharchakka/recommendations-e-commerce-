@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Retail Intelligence{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <h1>Retail Intelligence Dashboard</h1>
+        <div class="header-actions">
+            <a href="/api/admin/download-market-basket" class="btn-download">
+                <i class="fas fa-download"></i> Download Rules (CSV)
+            </a>
+            <div id="status-badge" class="badge">Connecting...</div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <section class="stats-overview">
+        <div class="stat-card glass">
+            <div class="stat-icon"><i class="fas fa-shopping-basket"></i></div>
+            <div class="stat-info">
+                <h3>Basket Associations</h3>
+                <p>Top product pairings by lift</p>
+                <div class="indicator green">Active</div>
+            </div>
+        </div>
+        <div class="stat-card glass">
+            <div class="stat-icon"><i class="fas fa-users"></i></div>
+            <div class="stat-info">
+                <h3>Peer Similarity</h3>
+                <p>Cross-user purchase mapping</p>
+                <div class="indicator blue">Mining...</div>
+            </div>
+        </div>
+        <div class="stat-card glass">
+            <div class="stat-icon"><i class="fas fa-history"></i></div>
+            <div class="stat-info">
+                <h3>Sequence Mining</h3>
+                <p>Serial purchase probability</p>
+                <div class="indicator purple">Live</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Visualizations -->
+    <section class="charts-section">
+        <div class="chart-container glass">
+            <h3>Market Basket Analysis (Top 10 Associations)</h3>
+            <canvas id="marketBasketChart"></canvas>
+        </div>
+    </section>
+
+    <section class="raw-data">
+        <h2>Live Recommendations Feed</h2>
+        <div id="rec-list" class="rec-grid">
+            <!-- Loaded via JS -->
+        </div>
+    </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    async function initDashboard() {
+        try {
+            // 1. Status Check
+            const statusRes = await fetch('/api/status');
+            const statusData = await statusRes.json();
+            const badge = document.getElementById('status-badge');
+            badge.innerText = `System: ${statusData.database}`;
+            badge.className = statusData.database === 'Connected' ? 'badge success' : 'badge error';
+
+            // 2. Load Chart Data
+            const chartRes = await fetch('/api/admin/market-basket-stats');
+            const chartData = await chartRes.json();
+
+            const ctx = document.getElementById('marketBasketChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: chartData.labels,
+                    datasets: [{
+                        label: 'Lift Score (Association Strength)',
+                        data: chartData.lift,
+                        backgroundColor: 'rgba(54, 162, 235, 0.6)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 1
+                    }, {
+                        label: 'Confidence (%)',
+                        data: chartData.confidence.map(c => c * 100),
+                        backgroundColor: 'rgba(255, 99, 132, 0.6)',
+                        borderColor: 'rgba(255, 99, 132, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+
+            // 3. Load Recent Predictions
+            const recRes = await fetch('/api/recommendations');
+            const recs = await recRes.json();
+            const list = document.getElementById('rec-list');
+            list.innerHTML = recs.map(rec => `
+                <div class="rec-card glass">
+                    <div class="rec-type">${rec.type}</div>
+                    <h4>${rec.name}</h4>
+                    <div class="rec-meta">Target: Priority Customers</div>
+                </div>
+            `).join('');
+
+        } catch (e) {
+            console.error("Dashboard error:", e);
+        }
+    }
+
+    initDashboard();
+</script>
+
+<style>
+    .dashboard-container { padding: 30px; max-width: 1200px; margin: 0 auto; color: #333; }
+    .dashboard-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+    .header-actions { display: flex; align-items: center; gap: 15px; }
+    
+    .btn-download { background: #007bff; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 600; display: flex; align-items: center; gap: 10px; transition: 0.3s; }
+    .btn-download:hover { background: #0056b3; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    
+    .stats-overview { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 40px; }
+    .stat-card { padding: 20px; display: flex; gap: 20px; align-items: center; }
+    .stat-icon { font-size: 2.5rem; color: #555; }
+    .stat-info h3 { margin: 0; font-size: 1.1rem; }
+    .stat-info p { margin: 5px 0; font-size: 0.9rem; color: #666; }
+    
+    .indicator { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; display: inline-block; }
+    .indicator.green { background: #e6ffed; color: #22863a; }
+    .indicator.blue { background: #dbedff; color: #0366d6; }
+    .indicator.purple { background: #f5f0ff; color: #6f42c1; }
+
+    .charts-section { margin-bottom: 40px; }
+    .chart-container { height: 450px; padding: 25px; }
+    .chart-container h3 { margin-bottom: 20px; }
+
+    .rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px; }
+    .rec-card { padding: 20px; position: relative; }
+    .rec-type { font-size: 0.7rem; font-weight: 700; color: #999; text-transform: uppercase; margin-bottom: 10px; }
+    .rec-card h4 { margin: 0 0 10px 0; font-size: 1.2rem; }
+    .rec-meta { font-size: 0.85rem; color: #666; }
+
+    .glass { background: rgba(255, 255, 255, 0.9); border: 1px solid rgba(0,0,0,0.1); border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.05); }
+    .badge { padding: 8px 16px; border-radius: 20px; font-weight: 600; font-size: 0.9rem; }
+    .badge.success { background: #28a745; color: white; }
+    .badge.error { background: #dc3545; color: white; }
+</style>
+{% endblock %}

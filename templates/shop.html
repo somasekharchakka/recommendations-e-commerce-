@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+
+{% block title %}Shop - Fresh Mart{% endblock %}
+
+{% block content %}
+<div class="shop-page-wrapper">
+    <!-- Hero Banner (Amazon Style) -->
+    <section class="banner-carousel">
+        <div class="banner-slide" style="background: linear-gradient(to right, rgba(0,0,0,0.7), transparent), url('https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1600&q=80'); background-size: cover; width:100%; height:100%; display:flex; align-items:center; padding: 0 50px;">
+            <div class="banner-text">
+                <h1>FMCG Essentials <br><span>Big Savings</span></h1>
+                <p>Premium quality items starting at ₹99</p>
+                <a href="#" class="btn-banner">Explore Deals</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content Grid -->
+    <div class="main-shop-grid">
+        <!-- Sidebar -->
+        <aside class="category-sidebar">
+            <div class="sidebar-block">
+                <h3>Departments</h3>
+                <ul>
+                    <li><a href="/" class="{{ 'active' if not current_category }}">All Products</a></li>
+                    {% for cat in categories %}
+                    <li><a href="/?category={{ cat }}" class="{{ 'active' if current_category == cat }}">{{ cat }}</a></li>
+                    {% endfor %}
+                </ul>
+            </div>
+            
+            <div class="sidebar-block">
+                <h3>Customer Review</h3>
+                <div class="stars-filter"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="far fa-star"></i> & Up</div>
+                <div class="stars-filter"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="far fa-star"></i><i class="far fa-star"></i> & Up</div>
+            </div>
+
+            <div class="sidebar-block">
+                <h3>Price</h3>
+                <p>Under ₹500</p>
+                <p>₹500 to ₹1000</p>
+                <p>₹1000 to ₹5000</p>
+            </div>
+        </aside>
+
+        <!-- Product Area -->
+        <main class="product-area" id="main-products">
+            {% if session.user_id and not current_category %}
+                <!-- 1. Based on your interests -->
+                {% if recs_interests %}
+                <section class="home-recs ml-section">
+                    <div class="ml-tag"><i class="fas fa-brain"></i> Personalized for you</div>
+                    <h2>Based on your interests</h2>
+                    <div class="rec-scroll-container">
+                        {% for product in recs_interests %}
+                        <div class="amazon-card-compact clickable" onclick="location.href='/product/{{ product._id }}'">
+                            <img src="{{ product.image }}" alt="{{ product.name }}" onerror="handleImageError(this)">
+                            <p class="p-name">{{ product.name }}</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </section>
+                {% endif %}
+
+                <!-- 2. People like you also bought -->
+                {% if recs_people_bought %}
+                <section class="home-recs ml-section">
+                    <div class="ml-tag"><i class="fas fa-users"></i> Trending with peers</div>
+                    <h2>People like you also bought</h2>
+                    <div class="rec-scroll-container">
+                        {% for product in recs_people_bought %}
+                        <div class="amazon-card-compact clickable" onclick="location.href='/product/{{ product._id }}'">
+                            <img src="{{ product.image }}" alt="{{ product.name }}" onerror="handleImageError(this)">
+                            <p class="p-name">{{ product.name }}</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </section>
+                {% endif %}
+
+                <!-- 4. Based on your purchases -->
+                {% if recs_purchases %}
+                <section class="home-recs ml-section">
+                    <div class="ml-tag"><i class="fas fa-history"></i> Next best buy</div>
+                    <h2>Based on your purchases</h2>
+                    <div class="rec-scroll-container">
+                        {% for product in recs_purchases %}
+                        <div class="amazon-card-compact clickable" onclick="location.href='/product/{{ product._id }}'">
+                            <img src="{{ product.image }}" alt="{{ product.name }}" onerror="handleImageError(this)">
+                            <p class="p-name">{{ product.name }}</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </section>
+                {% endif %}
+{% endif %}
+
+            <div class="product-listing">
+                <div class="listing-header">
+                    <h2>{{ current_category if current_category else 'All Results' }}</h2>
+                    <span class="count">1-50 of 1,000+ items</span>
+                </div>
+
+                <div class="amazon-product-grid">
+                    {% for product in products %}
+                    <div class="amazon-card animated fadeIn">
+                        <a href="/product/{{ product._id }}" class="card-link">
+                            <div class="img-box">
+                                <img src="{{ product.image }}" alt="{{ product.name }}" onerror="handleImageError(this)">
+                            </div>
+                            <div class="info-box">
+                                <h3 class="title">{{ product.name }}</h3>
+                                <div class="rating">
+                                    <span class="stars">
+                                        {% for i in range(product.rating|int) %}<i class="fas fa-star"></i>{% endfor %}
+                                        <span class="count">{{ product.reviews_count }}</span>
+                                    </span>
+                                </div>
+                                <div class="price-box">
+                                    <span class="price-symbol">₹</span>
+                                    <span class="price-whole">{{ product.price|int }}</span>
+                                    <span class="price-fraction">{{ (product.price % 1 * 100)|int if (product.price % 1 * 100)|int > 0 else '00' }}</span>
+                                    <span class="mrp-strike">₹{{ product.original_price }}</span>
+                                </div>
+                                <p class="shipping">Ships to India</p>
+                            </div>
+                        </a>
+                        {% if session.user_id %}
+                        <button onclick="addToCart('{{ product._id }}')" class="btn-cart-amazon">Add to Cart</button>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<style>
+    .shop-page-wrapper {
+        background: #EAEDED;
+        min-height: 100vh;
+        padding-bottom: 50px;
+    }
+
+    .banner-carousel {
+        height: 350px;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .banner-text h1 { font-size: 3rem; margin: 0; }
+    .banner-text span { color: #f90; }
+    .btn-banner { background: #f90; color: #111; padding: 12px 30px; border-radius: 50px; text-decoration: none; font-weight: 700; margin-top: 25px; display: inline-block; transition: 0.3s; }
+    .btn-banner:hover { background: white; transform: scale(1.05); }
+
+    .main-shop-grid {
+        display: grid;
+        grid-template-columns: 240px 1fr;
+        padding: 20px;
+        max-width: 1500px;
+        margin: 0 auto;
+        gap: 20px;
+    }
+
+    .category-sidebar { background: white; padding: 20px; border-radius: 4px; height: fit-content; }
+    .sidebar-block h3 { font-size: 0.96rem; font-weight: 700; margin-bottom: 12px; }
+    .sidebar-block ul { list-style: none; padding: 0; }
+    .sidebar-block li { margin-bottom: 10px; }
+    .sidebar-block a { text-decoration: none; color: #111; font-size: 0.88rem; transition: 0.2s; }
+    .sidebar-block a:hover { color: #C7511F; padding-left: 5px; }
+    .sidebar-block a.active { font-weight: 700; color: #C7511F; }
+
+    .home-recs { background: white; padding: 20px; margin-bottom: 20px; border-radius: 4px; border-bottom: 1px solid #ddd; }
+    .ml-section { position: relative; overflow: hidden; }
+    .ml-tag { font-size: 0.7rem; color: #666; font-weight: 700; text-transform: uppercase; margin-bottom: 5px; }
+    .ml-tag i { color: #f90; margin-right: 5px; }
+    .home-recs h2 { font-size: 1.25rem; font-weight: 700; margin-bottom: 15px; color: #111; }
+    .rec-scroll-container { display: flex; gap: 15px; overflow-x: auto; padding-bottom: 15px; scrollbar-width: thin; }
+    
+    .amazon-card-compact { 
+        min-width: 160px; max-width: 160px; background: #fff; padding: 10px; border: 1px solid transparent; transition: 0.2s; cursor: pointer;
+    }
+    .amazon-card-compact:hover { border: 1px solid #ddd; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+    .amazon-card-compact img { width: 100%; height: 140px; object-fit: contain; margin-bottom: 10px; }
+    .amazon-card-compact .p-name { font-size: 0.85rem; color: #007185; margin: 0; line-height: 1.2; height: 2.4rem; overflow: hidden; }
+
+    .amazon-product-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 15px;
+    }
+
+    .amazon-card {
+        background: white; padding: 15px; display: flex; flex-direction: column; transition: 0.3s; border: 1px solid #ddd; border-radius: 4px;
+    }
+    .amazon-card:hover { transform: translateY(-5px); box-shadow: 0 8px 20px rgba(0,0,0,0.08); }
+    
+    .img-box { height: 180px; text-align: center; margin-bottom: 10px; }
+    .img-box img { max-height: 100%; max-width: 100%; object-fit: contain; transition: 0.4s; }
+    .amazon-card:hover img { transform: scale(1.05); }
+
+    .title { font-size: 0.95rem; line-height: 1.3; font-weight: 500; height: 2.6rem; overflow: hidden; margin-bottom: 5px; color: #007185; }
+    .title:hover { color: #C7511F; text-decoration: underline; }
+
+    .price-box { margin: 8px 0; display: flex; align-items: flex-start; }
+    .price-symbol { font-size: 0.7rem; margin-top: 3px; }
+    .price-whole { font-size: 1.3rem; font-weight: 700; }
+    .price-fraction { font-size: 0.7rem; margin-top: 3px; }
+
+    .btn-cart-amazon {
+        margin-top: 10px; background: #FFD814; border: 1px solid #FCD200; border-radius: 20px; padding: 8px; font-size: 0.85rem; cursor: pointer; font-weight: 600;
+    }
+    .btn-cart-amazon:hover { background: #F7CA00; }
+
+    @media (max-width: 800px) {
+        .main-shop-grid { grid-template-columns: 1fr; }
+        .category-sidebar { display: none; }
+    }
+</style>
+
+{% if session.just_logged_in %}
+<script>
+    window.addEventListener('load', () => {
+        showNotify("Welcome back, {{ session.first_name }}! Happy shopping.");
+    });
+</script>
+{% set _ = session.pop('just_logged_in') %}
+{% endif %}
+{% endblock %}

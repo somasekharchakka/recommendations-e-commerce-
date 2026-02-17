@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Retail Analytics</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Smart Retail Dashboard</h1>
+            <div id="status-badge" class="badge">Connecting...</div>
+        </header>
+
+        <main>
+            <section class="overview">
+                <div class="card">
+                    <h3>Market Basket Analysis</h3>
+                    <p>Optimizing product bundles based on purchase patterns.</p>
+                    <div class="progress-bar"><div class="progress" style="width: 85%;"></div></div>
+                </div>
+                <div class="card">
+                    <h3>Customer Similarity</h3>
+                    <p>Recommending shows through peer behavior analysis.</p>
+                    <div class="progress-bar"><div class="progress" style="width: 70%;"></div></div>
+                </div>
+                <div class="card">
+                    <h3>Sequential Pattern Mining</h3>
+                    <p>Predicting next-best-actions in the user journey.</p>
+                    <div class="progress-bar"><div class="progress" style="width: 60%;"></div></div>
+                </div>
+            </section>
+
+            <section class="recommendations">
+                <h2>Top Recommendations</h2>
+                <div id="rec-list" class="grid">
+                    <!-- Loaded via JS -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        async function fetchData() {
+            const statusRes = await fetch('/api/status');
+            const statusData = await statusRes.json();
+            const badge = document.getElementById('status-badge');
+            badge.innerText = `DB: ${statusData.database}`;
+            badge.className = statusData.database === 'Connected' ? 'badge success' : 'badge error';
+
+            const recRes = await fetch('/api/recommendations');
+            const recs = await recRes.json();
+            const list = document.getElementById('rec-list');
+            list.innerHTML = recs.map(rec => `
+                <div class="rec-card">
+                    <h4>${rec.name}</h4>
+                    <span>${rec.type}</span>
+                </div>
+            `).join('');
+        }
+        fetchData();
+    </script>
+</body>
+</html>

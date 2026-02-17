@@ -1,0 +1,24 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: customer-similarity
+spec:
+  schedule: "0 3 * * *"
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: customer-similarity
+              image: retail-app:latest
+              imagePullPolicy: IfNotPresent
+              command:
+                - python
+                - services/customer_similarity.py
+              envFrom:
+                - configMapRef:
+                    name: retail-env

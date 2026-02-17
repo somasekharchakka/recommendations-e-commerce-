@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Fresh Mart{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <nav>
+        <div class="nav-container">
+            <a href="/" class="logo"><i class="fas fa-bolt"></i> Fresh<span>Mart</span></a>
+            
+            <form action="/search" class="search-bar">
+                <input type="text" name="q" placeholder="Search Fresh Mart for FMCG, Groceries..." aria-label="Search">
+                <button type="submit"><i class="fas fa-search"></i></button>
+            </form>
+
+            <div class="nav-links">
+                <a href="/" title="Shop"><i class="fas fa-store"></i></a>
+                {% if session.user_id %}
+                <a href="/cart" class="cart-link" title="Cart">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span id="cart-count">{{ session.cart_count|default(0) }}</span>
+                </a>
+                {% endif %}
+                {% if session.user_role == 'admin' %}
+                    <a href="/admin/dashboard" title="Admin Panel"><i class="fas fa-chart-line"></i></a>
+                {% endif %}
+                
+                {% if session.user_id %}
+                    <div class="user-menu">
+                        <div class="user-greeting">
+                            <i class="fas fa-user-circle"></i>
+                            <span>Hello, {{ session.first_name }}</span>
+                            <i class="fas fa-caret-down"></i>
+                        </div>
+                        <div class="dropdown">
+                            <span class="dropdown-email">{{ session.user_email }}</span>
+                            <a href="/profile"><i class="fas fa-user-cog"></i> My Profile</a>
+                            <a href="/orders"><i class="fas fa-box"></i> My Orders</a>
+                            {% if session.user_role == 'admin' %}
+                                <a href="/admin/dashboard" class="admin-only"><i class="fas fa-shield-alt"></i> Admin Dashboard</a>
+                            {% endif %}
+                            <hr class="dropdown-divider">
+                            <a href="/logout" class="logout-link"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                        </div>
+                    </div>
+                {% else %}
+                    <a href="/login" class="btn-login"><i class="fas fa-user"></i> Sign In</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <div class="content">
+        {% block content %}{% endblock %}
+    </div>
+
+    <footer>
+        <p>&copy; 2026 Fresh Mart AI - Smart Retail Solutions</p>
+    </footer>
+
+    <script>
+        const FALLBACK_IMAGES = [
+            'istockphoto-1020930592-612x612.webp',
+            'istockphoto-1319902998-612x612.webp',
+            'istockphoto-1398970739-612x612.webp',
+            'istockphoto-531306158-612x612.webp',
+            'istockphoto-996699224-612x612.webp',
+            'photo-1473093295043-cdd812d0e601.avif',
+            'photo-1493770348161-369560ae357d.avif',
+            'photo-1497034825429-c343d7c6a68f.avif',
+            'photo-1498837167922-ddd27525d352.avif',
+            'photo-1511690656952-34342bb7c2f2.avif',
+            'photo-1540189549336-e6e99c3679fe.avif',
+            'photo-1565299507177-b0ac66763828.avif',
+            'photo-1567620905732-2d1ec7ab7445.avif',
+            'premium_photo-1663858367001-89e5c92d1e0e.avif',
+            'premium_photo-1671403964040-3fa56d33f44b.avif',
+            'premium_photo-1673580742890-4af144293960.avif',
+            'premium_photo-1698867575634-d39ef95fa6a7.avif'
+              ];
+
+        function handleImageError(img) {
+            img.onerror = null; // Prevent infinite loop
+            const randomImage = FALLBACK_IMAGES[Math.floor(Math.random() * FALLBACK_IMAGES.length)];
+            img.src = `/static/assets/${randomImage}`;
+        }
+
+        async function addToCart(productId, quantity = 1) {
+            const formData = new FormData();
+            formData.append('product_id', productId);
+            formData.append('quantity', quantity);
+            const res = await fetch('/cart', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await res.json();
+            if (data.status === 'success') {
+                const badge = document.getElementById('cart-count');
+                if (badge) badge.innerText = data.count;
+                showNotify(`Item added to cart!`);
+            }
+        }
+
+        function showNotify(msg) {
+            const div = document.createElement('div');
+            div.className = 'toast';
+            div.innerText = msg;
+            document.body.appendChild(div);
+            setTimeout(() => div.remove(), 3000);
+        }
+    </script>
+</body>
+</html>

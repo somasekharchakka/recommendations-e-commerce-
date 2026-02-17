@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Search Results for "{{ query }}" - Fresh Mart{% endblock %}
+
+{% block content %}
+<div class="container">
+    <header class="search-header">
+        <h1>Search Results</h1>
+        <p>Results ranked by AI similarity for <strong>"{{ query }}"</strong></p>
+    </header>
+
+    {% if results %}
+        <div class="product-grid ranked">
+            {% for product in results %}
+            <div class="product-card ranked-item">
+                <div class="rank-badge">{{ loop.index }}</div>
+                <a href="/product/{{ product._id }}" style="text-decoration: none; color: inherit;">
+                    <img src="{{ product.image }}" onerror="handleImageError(this)" alt="{{ product.name }}" class="product-img">
+                    <div class="product-info">
+                        <h3>{{ product.name }}</h3>
+                        <span class="category">{{ product.category }}</span>
+                        <div class="product-footer">
+                            <span class="price">₹{{ product.price }}</span>
+                            {% if session.user_id %}
+                            <button onclick="event.preventDefault(); addToCart('{{ product._id }}')" class="btn-add">Add to Cart</button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="no-results">
+            <i class="fas fa-search-minus"></i>
+            <h3>No results found</h3>
+            <p>Try searching for "VR", "Audio", or "AI".</p>
+            <a href="/" class="btn-primary">Back to Shop</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

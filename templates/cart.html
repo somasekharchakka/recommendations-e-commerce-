@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}Cart - Fresh Mart{% endblock %}
+
+{% block content %}
+<div class="cart-page-wrapper">
+    <div class="container container-large">
+        <h1 class="cart-title">Shopping Cart</h1>
+        
+        {% if cart %}
+        <div class="cart-layout-amazon">
+            <div class="cart-main">
+                <div class="cart-header-amazon">
+                    <span>Price</span>
+                </div>
+                
+                {% for item in cart %}
+                <div class="cart-row">
+                    <div class="cart-img">
+                        <img src="{{ item.product.image }}" alt="{{ item.product.name }}" onerror="handleImageError(this)">
+                    </div>
+                    <div class="cart-details">
+                        <a href="/product/{{ item.product._id }}" class="item-name">{{ item.product.name }}</a>
+                        <p class="stock-info">In Stock</p>
+                        <p class="seller-info">Sold by {{ item.product.seller }}</p>
+                        
+                        <div class="item-actions">
+                            <span class="qty-label">Qty: {{ item.quantity }}</span>
+                            <span class="separator">|</span>
+                            <button class="btn-link">Delete</button>
+                            <span class="separator">|</span>
+                            <button class="btn-link">Save for later</button>
+                        </div>
+                        
+                        {% if item.total < (item.unit_price * item.quantity) %}
+                        <div class="bulk-applied">
+                             <i class="fas fa-check-circle"></i> Bulk discount applied: 
+                             Save ₹{{ "%.2f"|format((item.unit_price * item.quantity) - item.total) }}
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="cart-price">
+                        <span class="price-value">₹{{ "%.2f"|format(item.total) }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+                
+                <div class="cart-subtotal">
+                    Subtotal ({{ cart|sum(attribute='quantity') }} items): <strong>₹{{ "%.2f"|format(total) }}</strong>
+                </div>
+            </div>
+
+            <div class="cart-sidebar-summary">
+                <div class="summary-box">
+                    <div class="free-delivery-notif">
+                        <i class="fas fa-check-circle"></i> <span>Your order qualifies for FREE Shipping</span>
+                    </div>
+                    <div class="subtotal-top">
+                        Subtotal ({{ cart|sum(attribute='quantity') }} items): <strong>₹{{ "%.2f"|format(total) }}</strong>
+                    </div>
+                    <form action="/checkout" method="POST">
+                        <button type="submit" class="btn-amazon-checkout">Proceed to Checkout</button>
+                    </form>
+                </div>
+
+                <!-- Related Products Section (Smart Recommendations) -->
+                {% if recommendations %}
+                <div class="cart-related-recs">
+                    <h3>Frequently Bought together</h3>
+                    <div class="related-list">
+                        {% for rec in recommendations %}
+                        <div class="related-item">
+                            <a href="/product/{{ rec._id }}" class="related-img">
+                                <img src="{{ rec.image }}" alt="{{ rec.name }}" onerror="handleImageError(this)">
+                            </a>
+                            <div class="related-info">
+                                <a href="/product/{{ rec._id }}" class="related-name">{{ rec.name }}</a>
+                                <div class="related-stars">
+                                    <i class="fas fa-star"></i> {{ rec.rating }}
+                                </div>
+                                <p class="related-price">₹{{ rec.price }}</p>
+                                <button onclick="addToCart('{{ rec._id }}')" class="btn-amazon-add-small">Add to Cart</button>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% else %}
+        <div class="empty-cart">
+            <h2>Your Fresh Mart Cart is empty.</h2>
+            <p>Check your Saved for Later items or <a href="/">continue shopping</a>.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+    .cart-page-wrapper { background: #EAEDED; min-height: 100vh; padding-top: 30px; }
+    .container-large { max-width: 1400px; margin: 0 auto; }
+    .cart-title { font-size: 1.8rem; font-weight: 500; margin-bottom: 20px; }
+    
+    .cart-layout-amazon { display: grid; grid-template-columns: 1fr 300px; gap: 20px; }
+    
+    .cart-main { background: white; padding: 20px; border-radius: 4px; }
+    .cart-header-amazon { text-align: right; border-bottom: 1px solid #DDD; padding-bottom: 10px; font-size: 0.9rem; color: #565959; }
+    
+    .cart-row { display: flex; padding: 20px 0; border-bottom: 1px solid #DDD; }
+    .cart-img { width: 180px; text-align: center; }
+    .cart-img img { max-width: 100%; max-height: 180px; object-fit: contain; }
+    
+    .cart-details { flex-grow: 1; padding: 0 20px; }
+    .item-name { font-size: 1.1rem; color: #007185; text-decoration: none; font-weight: 500; font-family: inherit; }
+    .item-name:hover { text-decoration: underline; color: #C7511F; }
+    .stock-info { color: #007600; font-size: 0.8rem; margin: 5px 0; }
+    .seller-info { font-size: 0.8rem; color: #565959; }
+    
+    .item-actions { margin-top: 15px; display: flex; align-items: center; gap: 10px; font-size: 0.8rem; color: #565959; }
+    .btn-link { background: none; border: none; color: #007185; cursor: pointer; padding: 0; font-family: inherit; }
+    .btn-link:hover { text-decoration: underline; color: #C7511F; }
+    .separator { color: #DDD; }
+    
+    .bulk-applied { margin-top: 10px; color: #007600; font-size: 0.85rem; font-weight: 600; }
+    
+    .cart-price { width: 100px; text-align: right; }
+    .price-value { font-size: 1.2rem; font-weight: 700; }
+    
+    .cart-subtotal { text-align: right; margin-top: 15px; font-size: 1.2rem; }
+    
+    .summary-box { background: white; padding: 20px; border-radius: 4px; }
+    .free-delivery-notif { color: #007600; font-size: 0.8rem; margin-bottom: 15px; display: flex; gap: 8px; }
+    .subtotal-top { font-size: 1.1rem; margin-bottom: 20px; }
+    .btn-amazon-checkout { background: #FFD814; border: 1px solid #FCD200; border-radius: 8px; width: 100%; padding: 10px; font-weight: 500; cursor: pointer; }
+    .btn-amazon-checkout:hover { background: #F7CA00; }
+    
+    .cart-related-recs { background: white; padding: 20px; border-radius: 4px; margin-top: 20px; }
+    .cart-related-recs h3 { font-size: 1rem; margin-bottom: 15px; font-weight: 700; }
+    .related-item { display: flex; gap: 10px; margin-bottom: 20px; }
+    .related-img { width: 80px; }
+    .related-img img { max-width: 100%; border-radius: 4px; }
+    .related-name { font-size: 0.85rem; color: #007185; text-decoration: none; display: block; height: 2.2rem; overflow: hidden; }
+    .related-stars { color: #F90; font-size: 0.75rem; margin: 4px 0; }
+    .related-price { color: #B12704; font-weight: 700; font-size: 0.9rem; }
+    .btn-amazon-add-small { background: #F0F2F2; border: 1px solid #D5D9D9; border-radius: 20px; font-size: 0.75rem; padding: 4px 8px; cursor: pointer; margin-top: 5px; }
+    .btn-amazon-add-small:hover { background: #E3E6E6; }
+    
+    .empty-cart { background: white; padding: 40px; border-radius: 4px; text-align: center; }
+    
+    @media (max-width: 900px) {
+        .cart-layout-amazon { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,24 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cart-abandonment
+spec:
+  schedule: "0 0 * * *"
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: cart-abandonment
+              image: retail-app:latest
+              imagePullPolicy: IfNotPresent
+              command:
+                - python
+                - services/cart_abandonment.py
+              envFrom:
+                - configMapRef:
+                    name: retail-env

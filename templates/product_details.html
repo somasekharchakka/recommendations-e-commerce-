@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.name }} - Fresh Mart{% endblock %}
+
+{% block content %}
+<div class="product-page-container">
+    <nav class="breadcrumbs">
+        <a href="/">Home</a> <span>/</span> 
+        <a href="/?category={{ product.category }}">{{ product.category }}</a> <span>/</span> 
+        <span class="current">{{ product.name }}</span>
+    </nav>
+
+    <div class="product-main-grid">
+        <div class="product-gallery">
+            <div class="main-image-wrapper">
+                <img src="{{ product.image }}" alt="{{ product.name }}" id="main-product-image" onerror="handleImageError(this)">
+                <div class="zoom-hint"><i class="fas fa-search-plus"></i> Hover to zoom</div>
+            </div>
+            <div class="thumbnail-list">
+                <img src="{{ product.image }}" class="thumb active" onerror="handleImageError(this)">
+                <img src="{{ product.image }}" class="thumb" onerror="handleImageError(this)">
+                <img src="{{ product.image }}" class="thumb" onerror="handleImageError(this)">
+            </div>
+        </div>
+
+        <div class="product-details-content">
+            <p class="brand-link">Visit the {{ product.specifications.Brand }} Store</p>
+            <h1 class="product-title">{{ product.name }}</h1>
+            
+            <div class="rating-summary">
+                <div class="stars">
+                    {% for i in range(product.rating|int) %}<i class="fas fa-star"></i>{% endfor %}
+                    {% if product.rating % 1 != 0 %}<i class="fas fa-star-half-alt"></i>{% endif %}
+                </div>
+                <span class="review-count">{{ product.reviews_count }} ratings</span>
+                <span class="separator">|</span>
+                <span class="qa-link">50+ answered questions</span>
+            </div>
+
+            <hr class="divider">
+
+            <div class="price-section">
+                <p class="discount-percent">-{{ ((1 - (product.price / product.original_price)) * 100)|int }}%</p>
+                <div class="price-label">
+                    <span class="currency">₹</span>
+                    <span id="display-price-whole" class="amount-whole">{{ product.price|int }}</span>
+                    <span id="display-price-fraction" class="amount-fraction">{{ (product.price % 1 * 100)|int if (product.price % 1 * 100)|int > 0 else '00' }}</span>
+                </div>
+                <p class="mrp">List Price: <span class="mrp-strike">₹{{ product.original_price }}</span></p>
+            </div>
+
+            {% if product.bulk_discounts %}
+            <div class="bulk-offers">
+                <p class="offer-title"><i class="fas fa-tag"></i> Bulk Savings Available!</p>
+                <div class="offers-grid">
+                    {% for d in product.bulk_discounts %}
+                    <div class="offer-pill" data-threshold="{{ d.threshold }}" data-discount="{{ d.discount }}">
+                        Buy {{ d.threshold }}+: <strong>{{ (d.discount * 100)|int }}% OFF</strong>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="delivery-info">
+                <p><strong>FREE delivery</strong> in {{ product.delivery_days }} days.</p>
+                <p class="location-link"><i class="fas fa-map-marker-alt"></i> Deliver to India</p>
+            </div>
+
+            <div class="stock-status">
+                {% if product.in_stock %}
+                <p class="in-stock">In Stock ({{ product.stock_count }} units left)</p>
+                {% else %}
+                <p class="out-of-stock">Currently Unavailable.</p>
+                {% endif %}
+            </div>
+
+            {% if session.user_id %}
+            <div class="product-actions" 
+                 id="product-data" 
+                 data-price="{{ product.price }}" 
+                 data-discounts='{{ product.bulk_discounts | tojson }}'>
+                <div class="qty-control">
+                    <label>Quantity:</label>
+                    <div class="qty-wrapper">
+                        <button onclick="updateQty(-1)" class="btn-qty">-</button>
+                        <input type="number" id="purchase-qty" value="1" min="1" max="{{ product.stock_count }}" onchange="recalculatePrice()">
+                        <button onclick="updateQty(1)" class="btn-qty">+</button>
+                    </div>
+                </div>
+                <div class="dynamic-total">
+                    Subtotal: <span id="dynamic-total-value">₹{{ product.price }}</span>
+                    <span id="bulk-applied-badge" class="badge-discount" style="display:none">Bulk Discount Applied!</span>
+                </div>
+                <button onclick="addToCartWithQty('{{ product._id }}')" class="btn-amazon-cart">Add to Cart</button>
+                <button onclick="buyNowWithQty('{{ product._id }}')" class="btn-amazon-buy">Buy Now</button>
+            </div>
+            {% else %}
+            <div class="auth-hint" style="margin: 20px 0; padding: 15px; background: #fff3e0; border-radius: 8px; border-left: 4px solid #ff9800;">
+                <p><i class="fas fa-info-circle"></i> Please <a href="/login" style="color: #007185; font-weight: 600; text-decoration: none;">Sign In</a> to add items to your cart.</p>
+            </div>
+            {% endif %}
+
+            <div class="trust-badges">
+                <div class="badge"><i class="fas fa-undo"></i> <span>Returns Policy</span></div>
+                <div class="badge"><i class="fas fa-shield-alt"></i> <span>Secure transaction</span></div>
+            </div>
+
+            <hr class="divider">
+
+            <div class="seller-info">
+                <p>Ships from: <strong>Fresh Mart Logistics</strong></p>
+                <p>Sold by: <strong>{{ product.seller }}</strong></p>
+            </div>
+        </div>
+    </div>
+
+    <div class="product-bottom-sections">
+        <section class="specs-section">
+            <h2>Product Specifications</h2>
+            <table class="specs-table">
+                {% for key, value in product.specifications.items() %}
+                <tr>
+                    <td class="table-label">{{ key }}</td>
+                    <td class="table-value">{{ value }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+        </section>
+
+        <section class="desc-section">
+            <h2>About this item</h2>
+            <ul class="feature-bullets">
+                {% for line in product.description.split('. ') %}
+                {% if line %}
+                <li>{{ line }}</li>
+                {% endif %}
+                {% endfor %}
+            </ul>
+        </section>
+
+        <section class="reviews-section">
+            <h2>Customer reviews</h2>
+            <div class="reviews-header">
+                <div class="big-rating">{{ product.rating }} out of 5</div>
+                <div class="stars big-stars">
+                     {% for i in range(product.rating|int) %}<i class="fas fa-star"></i>{% endfor %}
+                </div>
+            </div>
+            <div class="review-list">
+                {% for review in product.reviews %}
+                <div class="review-card-amazon">
+                    <div class="review-user">
+                        <div class="user-avatar"><i class="fas fa-user-circle"></i></div>
+                        <span class="user-name">{{ review.user }}</span>
+                    </div>
+                    <div class="review-meta">
+                        <div class="stars small-stars">
+                            {% for i in range(review.rating) %}<i class="fas fa-star"></i>{% endfor %}
+                        </div>
+                        <span class="verified">Verified Purchase</span>
+                    </div>
+                    <p class="review-text">{{ review.comment }}</p>
+                    <div class="review-footer">
+                        <button class="btn-helpful">Helpful</button>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+</div>
+
+<style>
+    :root {
+        --amazon-orange: #FF9900;
+        --amazon-yellow: #FFD814;
+        --amazon-yellow-hover: #F7CA00;
+        --amazon-blue: #007185;
+        --amazon-text: #0F1111;
+        --amazon-gray: #565959;
+        --amazon-border: #D5D9D9;
+        --bulk-green: #007600;
+    }
+
+    .product-page-container { max-width: 1400px; margin: 0 auto; padding: 20px; font-family: 'Outfit', sans-serif; color: var(--amazon-text); background: white; }
+    .breadcrumbs { font-size: 0.8rem; color: var(--amazon-gray); margin-bottom: 20px; }
+    .breadcrumbs a { color: var(--amazon-blue); text-decoration: none; }
+    .breadcrumbs a:hover { text-decoration: underline; color: #C7511F; }
+
+    .product-main-grid { display: grid; grid-template-columns: 450px 1fr; gap: 40px; margin-bottom: 50px; }
+    .main-image-wrapper { border: 1px solid var(--amazon-border); border-radius: 8px; padding: 20px; position: relative; text-align: center; }
+    .main-image-wrapper img { max-width: 100%; max-height: 500px; object-fit: contain; transition: transform 0.3s ease; }
+    .main-image-wrapper:hover img { transform: scale(1.02); }
+
+    .thumbnail-list { display: flex; gap: 10px; margin-top: 20px; }
+    .thumb { width: 60px; height: 60px; border: 1px solid var(--amazon-border); border-radius: 4px; cursor: pointer; object-fit: contain; }
+    .thumb.active { border: 2px solid var(--amazon-orange); }
+
+    .brand-link { color: var(--amazon-blue); font-size: 0.9rem; font-weight: 500; text-decoration: none; }
+    .brand-link:hover { text-decoration: underline; }
+    .product-title { font-size: 1.8rem; font-weight: 600; margin: 10px 0; line-height: 1.2; }
+
+    .rating-summary { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; }
+    .stars { color: #f90; }
+    .divider { border: 0; border-top: 1px solid var(--amazon-border); margin: 20px 0; }
+
+    .price-section { margin-bottom: 15px; }
+    .discount-percent { color: #CC0C39; font-size: 1.8rem; font-weight: 300; display: inline-block; }
+    .price-label { display: inline-flex; align-items: flex-start; margin-left: 10px; font-size: 1.8rem; font-weight: 500; }
+    .amount-fraction { font-size: 1rem; margin-top: 5px; }
+    .mrp { color: var(--amazon-gray); font-size: 0.85rem; }
+    .strike { text-decoration: line-through; }
+
+    .bulk-offers { margin: 15px 0; background: #f3f3f3; padding: 15px; border-radius: 8px; border-left: 4px solid var(--amazon-orange); }
+    .offer-title { font-weight: 700; font-size: 0.9rem; margin-bottom: 10px; }
+    .offers-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+    .offer-pill { background: white; border: 1px solid #ddd; padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; transition: 0.2s; }
+    .offer-pill.active { background: #e7f3ff; border-color: var(--amazon-blue); color: var(--amazon-blue); transform: scale(1.05); }
+
+    .product-actions { display: flex; flex-direction: column; max-width: 300px; gap: 10px; }
+    .qty-control { display: flex; align-items: center; gap: 15px; margin: 10px 0; }
+    .qty-wrapper { display: flex; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; background: #f0f2f2; }
+    .qty-wrapper input { width: 40px; text-align: center; border: none; background: white; font-weight: 700; -webkit-appearance: none; appearance: none; }
+    .btn-qty { background: #f0f2f2; border: none; padding: 8px 12px; cursor: pointer; font-size: 1rem; font-weight: 700; }
+
+    .dynamic-total { margin: 10px 0; font-size: 1.1rem; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+    .badge-discount { background: var(--bulk-green); color: white; font-size: 0.7rem; padding: 3px 8px; border-radius: 4px; font-weight: 700; animation: pulse 2s infinite; }
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.7; } 100% { opacity: 1; } }
+
+    .btn-amazon-cart { background: var(--amazon-yellow); border: 1px solid #FCD200; border-radius: 20px; padding: 12px; font-size: 1rem; cursor: pointer; font-weight: 600; }
+    .btn-amazon-buy { background: var(--amazon-orange); color: white; border: none; border-radius: 20px; padding: 12px; font-size: 1rem; cursor: pointer; font-weight: 600; }
+    
+    .specs-table { width: 100%; border-collapse: collapse; margin-top: 15px; border-top: 1px solid #eee; }
+    .table-label { font-weight: 600; background: #f8f8f8; width: 30%; padding: 12px; border-bottom: 1px solid #eee; }
+    .table-value { padding: 12px; border-bottom: 1px solid #eee; }
+    
+    .review-card-amazon { margin-bottom: 25px; border-bottom: 1px solid #eee; padding-bottom: 15px; }
+
+    @media (max-width: 900px) {
+        .product-main-grid { grid-template-columns: 1fr; }
+    }
+</style>
+
+<script>
+    const productData = document.getElementById('product-data');
+    const basePrice = parseFloat(productData.dataset.price);
+    const bulkDiscounts = JSON.parse(productData.dataset.discounts);
+
+    function updateQty(delta) {
+        const input = document.getElementById('purchase-qty');
+        let newVal = parseInt(input.value) + delta;
+        if (newVal < 1) newVal = 1;
+        if (newVal > parseInt(input.max)) newVal = input.max;
+        input.value = newVal;
+        recalculatePrice();
+    }
+
+    function recalculatePrice() {
+        const qty = parseInt(document.getElementById('purchase-qty').value);
+        let discount = 0;
+        const sortedDiscounts = [...bulkDiscounts].sort((a,b) => b.threshold - a.threshold);
+        for (const d of sortedDiscounts) {
+            if (qty >= d.threshold) {
+                discount = d.discount;
+                break;
+            }
+        }
+        const finalUnitPrice = basePrice * (1 - discount);
+        const total = finalUnitPrice * qty;
+        document.getElementById('dynamic-total-value').innerText = `₹${total.toFixed(2)}`;
+        const badge = document.getElementById('bulk-applied-badge');
+        if (discount > 0) {
+            badge.style.display = 'inline-block';
+            document.getElementById('display-price-whole').innerText = Math.floor(finalUnitPrice);
+            document.getElementById('display-price-fraction').innerText = Math.round((finalUnitPrice % 1) * 100).toString().padStart(2, '0');
+        } else {
+            badge.style.display = 'none';
+            document.getElementById('display-price-whole').innerText = Math.floor(basePrice);
+            document.getElementById('display-price-fraction').innerText = Math.round((basePrice % 1) * 100).toString().padStart(2, '0');
+        }
+        document.querySelectorAll('.offer-pill').forEach(pill => {
+            if (qty >= parseInt(pill.dataset.threshold)) {
+                pill.classList.add('active');
+            } else {
+                pill.classList.remove('active');
+            }
+        });
+    }
+
+    async function addToCartWithQty(productId) {
+        const qty = document.getElementById('purchase-qty').value;
+        const formData = new FormData();
+        formData.append('product_id', productId);
+        formData.append('quantity', qty);
+        const res = await fetch('/cart', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (data.status === 'success') {
+            document.getElementById('cart-count').innerText = data.count;
+            showNotify(`Added ${qty} items to cart!`);
+        }
+    }
+
+    async function buyNowWithQty(productId) {
+        await addToCartWithQty(productId);
+        window.location.href = '/cart';
+    }
+
+    recalculatePrice();
+
+    document.querySelectorAll('.thumb').forEach(thumb => {
+        thumb.addEventListener('mouseenter', () => {
+            document.getElementById('main-product-image').src = thumb.src;
+            document.querySelectorAll('.thumb').forEach(t => t.classList.remove('active'));
+            thumb.classList.add('active');
+        });
+    });
+</script>
+{% endblock %}

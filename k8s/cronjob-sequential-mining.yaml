@@ -1,0 +1,24 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: sequential-mining
+spec:
+  schedule: "0 4 * * *"
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: sequential-mining
+              image: retail-app:latest
+              imagePullPolicy: IfNotPresent
+              command:
+                - python
+                - services/sequential_mining.py
+              envFrom:
+                - configMapRef:
+                    name: retail-env
